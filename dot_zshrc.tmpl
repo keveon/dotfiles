@@ -139,3 +139,11 @@ if command -v colordiff >/dev/null 2>&1; then
 elif diff --color=auto /dev/null /dev/null >/dev/null 2>&1; then
   alias diff='diff --color=auto'
 fi
+
+# zim-mise 缓存的 mise activate 会整体重写 PATH；
+# 在此恢复用户路径，并挂 precmd 钩子防后续 mise hook-env 再次覆盖。
+(( $+functions[path_apply] )) && {
+  path_apply
+  autoload -Uz add-zsh-hook
+  add-zsh-hook precmd path_apply
+}
