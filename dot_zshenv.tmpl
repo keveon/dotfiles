@@ -8,12 +8,11 @@ export LANG=zh_CN.UTF-8
 export LC_ALL=zh_CN.UTF-8
 
 # -- 统一的 PATH 追加函数 --
+# 若目录已在 PATH 中（即使位于末尾），也移动到最前面，
+# 保证用户路径优先级不被 /etc/zprofile path_helper 等打乱。
 path_prepend() {
-  [[ -d "$1" ]] || return
-  case ":$PATH:" in
-    *":$1:"*) ;;
-    *) export PATH="$1:$PATH";;
-  esac
+  [[ -d $1 ]] || return
+  path=($1 ${path:#$1})
 }
 
 # -- Brew shellenv 自动探测 (Apple Silicon / Intel Mac / Linuxbrew) --
@@ -51,12 +50,10 @@ unset -f __brew_shellenv
 path_prepend "${XDG_DATA_HOME:-$HOME/.local/share}/mise/shims"
 
 # PostgreSQL libpq (可选依赖)
-# 只有在 libpq 通过 Homebrew 安装时才添加其 bin 目录到 PATH
+# 只记录前缀，path_apply 中会检查 bin 目录是否存在后再加入 PATH
+libpq_prefix=
 if command -v brew >/dev/null 2>&1; then
 	libpq_prefix=$(brew --prefix libpq 2>/dev/null)
-	if [[ -n "$libpq_prefix" && -d "$libpq_prefix/bin" ]]; then
-		path_prepend "$libpq_prefix/bin"
-	fi
 fi
 
 if command -v pnpm >/dev/null 2>&1; then
@@ -65,15 +62,26 @@ if command -v pnpm >/dev/null 2>&1; then
 	{{ else if eq .chezmoi.os "linux" }}
 	export PNPM_HOME="${HOME}/.local/share/pnpm"
 	{{ end }}
-	path_prepend "$PNPM_HOME"
 fi
 
-if command -v kubectl-krew >/dev/null 2>&1; then
-	path_prepend "${KREW_ROOT:-$HOME/.krew}/bin"
-fi
+# path_apply: 幂等地把用户路径按优先级放回 PATH 最前面。
+# .zshenv / .zprofile (path_helper 之后) / .zshrc (zim-mise 缓存重写 PATH 之后)
+# 各调用一次，并挂 precmd 钩子，防止后续 mise hook-env 重写 PATH 时丢失。
+path_apply() {
+	if [[ -n ${libpq_prefix:-} && -d $libpq_prefix/bin ]]; then
+		path_prepend "$libpq_prefix/bin"
+	fi
+	if [[ -n ${PNPM_HOME:-} && -d $PNPM_HOME/bin ]]; then
+		path_prepend "${PNPM_HOME}/bin"
+	fi
+	if command -v kubectl-krew >/dev/null 2>&1; then
+		path_prepend "${KREW_ROOT:-$HOME/.krew}/bin"
+	fi
+	path_prepend "$HOME/bin"
+	path_prepend "$HOME/.local/bin"
+}
 
-path_prepend "$HOME/bin"
-path_prepend "$HOME/.local/bin"
+path_apply
 
 # -- 统一的 fpath 追加函数 --
 fpath_prepend() {
