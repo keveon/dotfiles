@@ -116,7 +116,7 @@ dotfiles/
 ### macOS 配置
 - **核心工具**: chezmoi, usage
 - **开发工具**: 通过 Mise 管理 (Go, Rust, Node.js 等)
-- **平台特定**: 通过 Homebrew 管理系统工具
+- **平台特定**: 系统包通过 mise bootstrap 管理 (`brew:`/`brew-cask:` 前缀，见 `dot_config/mise/config.toml.tmpl` 的 `[bootstrap.packages]`)
 
 ### Linux 配置
 - **核心工具**: chezmoi, usage
@@ -124,7 +124,7 @@ dotfiles/
 - **编辑器**: neovim
 - **开发工具**: 通过 Mise 管理 (Go, Rust, Node.js 等)
 - **可选工具**: python, cargo:erdtree, cargo:tree-sitter-cli (已注释)
-- **平台特定**: 通过 APT 管理系统工具
+- **平台特定**: 系统包通过 mise bootstrap 管理 (`apt:` 前缀，见 `dot_config/mise/config.toml.tmpl` 的 `[bootstrap.packages]`)
 
 ### 自动化任务
 - **go:setup**: Go 开发环境自动配置

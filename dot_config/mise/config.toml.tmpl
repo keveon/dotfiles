@@ -19,4 +19,27 @@ yq = { version = "latest", postinstall = "mise run yq:setup" }
 zoxide = "latest"
 {{- end }}
 
+# 系统包（原 .chezmoidata/packages.yaml 迁移至此）
+# 应用: mise bootstrap packages apply （chezmoi apply 时 run_once 脚本会自动执行）
+[bootstrap.packages]
+# macOS: Homebrew formulae（mise 直接安装，不强依赖本机 brew）
+"brew:bat" = { version = "latest", os = ["macos"] }
+"brew:eza" = { version = "latest", os = ["macos"] }
+"brew:fzf" = { version = "latest", os = ["macos"] }
+"brew:jq" = { version = "latest", os = ["macos"] }
+"brew:ripgrep" = { version = "latest", os = ["macos"] }
+"brew:starship" = { version = "latest", os = ["macos"] }
+"brew:tmux" = { version = "latest", os = ["macos"] }
+"brew:zoxide" = { version = "latest", os = ["macos"] }
+
+# Cask 示例（按需取消注释）:
+# "brew-cask:iterm2" = { version = "latest", os = ["macos"] }
+# "brew-cask:font-maple-mono-nf-cn" = { version = "latest", os = ["macos"] }
+
+# Tap 内 formula 示例（原 packages.yaml taps 用法）:
+# "brew:buildpacks/tap/pack" = { version = "latest", os = ["macos"] }
+
+# Debian/Ubuntu 示例（原 packages.debian 迁移用法）:
+# "apt:tmux" = { version = "latest", os = ["linux"] }
+
 [env]

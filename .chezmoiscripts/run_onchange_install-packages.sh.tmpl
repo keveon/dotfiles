@@ -1,0 +1,43 @@
+{{ if eq .osid "darwin" -}}
+{{ $pkgConfig := include "dot_config/mise/config.toml.tmpl" | sha256sum -}}
+#!/bin/bash
+
+# 通过 mise bootstrap 安装系统包（包列表见 dot_config/mise/config.toml.tmpl [bootstrap.packages]）
+# mise 配置内容哈希: {{ $pkgConfig }}（配置变更时触发本脚本重新执行）
+# 兼容 mise < 2026.1.0（无 bootstrap 子命令时回退到 brew bundle）
+if mise bootstrap packages apply --yes >/dev/null 2>&1; then
+    echo "系统包已通过 mise bootstrap 安装"
+    exit 0
+fi
+
+echo "mise bootstrap 不可用，回退到 brew bundle..."
+brew bundle --file=/dev/stdin <<EOF
+brew "bat"
+brew "eza"
+brew "fzf"
+brew "jq"
+brew "ripgrep"
+brew "starship"
+brew "tmux"
+brew "zoxide"
+EOF
+{{ else if eq .osid "linux-debian" -}}
+{{ $pkgConfig := include "dot_config/mise/config.toml.tmpl" | sha256sum -}}
+#!/bin/bash
+
+# 通过 mise bootstrap 安装系统包（包列表见 dot_config/mise/config.toml.tmpl [bootstrap.packages]）
+# mise 配置内容哈希: {{ $pkgConfig }}（配置变更时触发本脚本重新执行）
+# mise bootstrap 需要 root 执行 apt-get，非 root 时回退到 apt-get
+if mise bootstrap packages apply --yes >/dev/null 2>&1; then
+    echo "系统包已通过 mise bootstrap 安装"
+    exit 0
+fi
+
+echo "mise bootstrap 不可用（可能缺少 root 权限），回退到 apt-get..."
+{{ if .packages.debian -}}
+apt-get update -y
+apt-get install -y {{ .packages.debian | join " " }}
+{{ else -}}
+echo "packages.debian 列表为空，跳过 apt-get（请在 mise 配置中添加 apt: 包）"
+{{ end -}}
+{{ end -}}
