@@ -39,7 +39,10 @@ zoxide = "latest"
 # Tap 内 formula 示例（原 packages.yaml taps 用法）:
 # "brew:buildpacks/tap/pack" = { version = "latest", os = ["macos"] }
 
-# Debian/Ubuntu 示例（原 packages.debian 迁移用法）:
-# "apt:tmux" = { version = "latest", os = ["linux"] }
+# Linux 示例（按发行版选前缀；原 packages.debian 迁移用法为 apt:）:
+# Debian/Ubuntu 及衍生: "apt:tmux" = { version = "latest", os = ["linux"] }
+# Fedora/RHEL 及衍生:   "dnf:tmux" = { version = "latest", os = ["linux"] }
+# Arch 系:              "pacman:tmux" = { version = "latest", os = ["linux"] }
+# 完整支持列表见 https://mise.jdx.dev/bootstrap/packages/
 
 [env]
