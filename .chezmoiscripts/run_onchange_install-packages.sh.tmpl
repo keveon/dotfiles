@@ -23,27 +23,30 @@ brew "zoxide"
 EOF
 {{ else if hasPrefix "linux" .osid -}}
 {{ $pkgConfig := include "dot_config/mise/config.toml.tmpl" | sha256sum -}}
+{{ $hasBrew := lookPath "brew" -}}
 #!/bin/bash
 
 # 通过 mise bootstrap 安装系统包（包列表见 dot_config/mise/config.toml.tmpl [bootstrap.packages]）
 # mise 配置内容哈希: {{ $pkgConfig }}（配置变更时触发本脚本重新执行）
-# mise bootstrap 发行版无关：debian 系用 apt:，其他系可用 dnf:/brew: 等（见 mise 文档）
+# 策略: 有 brew 用 brew，无 brew 用系统包管理器（apt/dnf/pacman，mise 自动 sudo）
+{{ if $hasBrew -}}
 if mise bootstrap packages apply --yes >/dev/null 2>&1; then
     echo "系统包已通过 mise bootstrap 安装"
     exit 0
 fi
 
-{{ if hasPrefix "linux-debian" .osid -}}
-echo "mise bootstrap 不可用（可能缺少 root 权限），回退到 apt-get..."
-{{ if .packages.debian -}}
-apt-get update -y
-apt-get install -y {{ .packages.debian | join " " }}
-{{ else -}}
-echo "packages.debian 列表为空，跳过 apt-get（请在 mise 配置中添加 apt: 包）"
+echo "mise bootstrap 不可用（mise 版本过旧或未安装），且本机有 brew，回退到 brew 安装..."
+{{ range $pkg := splitList " " "bat eza fzf jq ripgrep starship tmux zoxide" -}}
+brew install {{ $pkg }} || echo "警告: brew install {{ $pkg }} 失败"
 {{ end -}}
 {{ else -}}
-echo "mise bootstrap 不可用，且 {{ .osid }} 无内置回退路径（apt-get 回退仅支持 debian 系）"
-echo "请升级 mise 后重试，或在 mise 配置中改用对应发行版的包前缀"
+if mise bootstrap packages apply --yes >/dev/null 2>&1; then
+    echo "系统包已通过 mise bootstrap 安装（sudo 提权由 mise 自动处理）"
+    exit 0
+fi
+
+echo "错误: 本机无 brew 且 mise bootstrap 不可用（mise 版本过旧或未安装）"
+echo "请手动升级 mise 后重跑，或参考 dot_config/mise/config.toml.tmpl 注释安装系统包"
 exit 1
 {{ end -}}
 {{ end -}}
