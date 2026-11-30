@@ -10,3 +10,6 @@ if command -v tmux >/dev/null 2>&1; then
     exit
   fi
 fi
+
+# /etc/zprofile 的 path_helper 会重排 PATH，把用户路径重新提到最前面
+(( $+functions[path_apply] )) && path_apply
