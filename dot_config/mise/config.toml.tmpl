@@ -1,10 +1,16 @@
 # vim: set filetype=toml:
 
+{{ $hasBrew := lookPath "brew" -}}
+{{ $isDarwin := eq .chezmoi.os "darwin" -}}
+{{ $isLinux := eq .chezmoi.os "linux" -}}
+{{ $linuxUseBrew := and $isLinux $hasBrew -}}
+
 [tools]
-{{- if eq .chezmoi.os "darwin" }}
+{{- if $isDarwin }}
 {{- end }}
 
-{{- if eq .chezmoi.os "linux" }}
+{{- if and $isLinux (not $linuxUseBrew) }}
+# Linux 无 brew 时 CLI 工具由 mise 直接管理
 chezmoi = "latest"
 usage = "latest"
 bat = { version = "latest", postinstall = "mise run bat:setup" }
@@ -18,5 +24,40 @@ starship = "latest"
 yq = { version = "latest", postinstall = "mise run yq:setup" }
 zoxide = "latest"
 {{- end }}
+
+# 系统包（原 .chezmoidata/packages.yaml 迁移至此）
+# 策略: macOS 用 brew；Linux 有 brew 用 brew，无 brew 用系统包管理器（apt/dnf/pacman，mise 自动跳过不可用的）
+# 应用: mise bootstrap packages apply（apt/dnf 等需要 root 的 manager 由 mise 自动通过 sudo 执行）
+# 注意: brew manager 在 Linuxbrew 上也可用，brew: 条目不能只写 "linux" 而不限 brew 存在与否 ——
+#       所以 Linux 的 brew 条目在下方由模板按 lookPath "brew" 渲染，而不是静态 os 限定
+[bootstrap.packages]
+{{- if or $isDarwin $linuxUseBrew }}
+# Homebrew formulae（macOS 全部；Linux 仅在检测到 brew 时渲染）
+"brew:bat" = { version = "latest", os = ["macos", "linux"] }
+"brew:eza" = { version = "latest", os = ["macos", "linux"] }
+"brew:fzf" = { version = "latest", os = ["macos", "linux"] }
+"brew:jq" = { version = "latest", os = ["macos", "linux"] }
+"brew:ripgrep" = { version = "latest", os = ["macos", "linux"] }
+"brew:starship" = { version = "latest", os = ["macos", "linux"] }
+"brew:tmux" = { version = "latest", os = ["macos", "linux"] }
+"brew:zoxide" = { version = "latest", os = ["macos", "linux"] }
+{{- else if $isDarwin }}
+{{- end }}
+
+{{- if and $isLinux (not $linuxUseBrew) }}
+# 系统包管理器回退（无 brew 的 Linux）。按发行版取消注释对应行:
+# Debian/Ubuntu 及衍生: "apt:tmux" = { version = "latest" }
+# Fedora/RHEL 及衍生:   "dnf:tmux" = { version = "latest" }
+# Arch 系:              "pacman:tmux" = { version = "latest" }
+# mise 对不可用 manager 的条目会静默跳过，因此可同时声明多个发行版的行
+# 完整支持列表见 https://mise.jdx.dev/bootstrap/packages/
+{{- end }}
+
+# Cask 示例（按需取消注释）:
+# "brew-cask:iterm2" = { version = "latest", os = ["macos"] }
+# "brew-cask:font-maple-mono-nf-cn" = { version = "latest", os = ["macos"] }
+
+# Tap 内 formula 示例（原 packages.yaml taps 用法）:
+# "brew:buildpacks/tap/pack" = { version = "latest", os = ["macos"] }
 
 [env]

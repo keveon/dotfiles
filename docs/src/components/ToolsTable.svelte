@@ -1,5 +1,5 @@
 <script>
-    // 工具数据 - 与 packages.yaml 保持同步
+    // 工具数据 - 与 dot_config/mise/config.toml.tmpl 的 [bootstrap.packages] 及 [tools] 保持同步
     const toolsData = [
         {
             type: "📁 文件管理",

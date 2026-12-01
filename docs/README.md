@@ -119,10 +119,9 @@ ssh-keygen -t ed25519 -C "your_email@example.com"
 
 ```
 .
-├── .chezmoidata/
-│   └── packages.yaml          # 包管理配置
 ├── dot_config/
 │   ├── mise/
+│   │   ├── config.toml.tmpl  # Mise 工具配置（含 [bootstrap.packages] 系统包）
 │   │   ├── tasks/            # Mise 任务定义
 │   │   └── create_config.local.toml.tmpl  # Mise 配置模板
 │   └── ...
